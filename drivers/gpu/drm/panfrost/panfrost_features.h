@@ -39,6 +39,7 @@ enum panfrost_hw_feature {
 	HW_FEATURE_TLS_HASHING,
 	HW_FEATURE_THREAD_GROUP_SPLIT,
 	HW_FEATURE_3BIT_EXT_RW_L2_MMU_CONFIG,
+	HW_FEATURE_CLEAN_ONLY_SAFE,
 };
 
 #define hw_features_t600 (\
