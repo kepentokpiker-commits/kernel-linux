@@ -684,7 +684,7 @@ int panfrost_mmu_init(struct panfrost_device *pfdev)
 {
 	int err, irq;
 
-	irq = platform_get_irq_byname(to_platform_device(pfdev->dev), "mmu");
+	irq = platform_get_irq_byname(to_platform_device(pfdev->dev), "MMU");
 	if (irq <= 0)
 		return -ENODEV;
 
