@@ -644,8 +644,18 @@ static const struct panfrost_compatible amlogic_data = {
 	.vendor_quirk = panfrost_gpu_amlogic_quirk,
 };
 
+static const char * const mt6789_supplies[] = { "mali", "vsram" };
+static const char * const mt6789_pm_domains[] = { "core0", "core1" };
+static const struct panfrost_compatible mt6789_data = {
+	.num_supplies = ARRAY_SIZE(mt6789_supplies),
+	.supply_names = mt6789_supplies,
+	.num_pm_domains = ARRAY_SIZE(mt6789_pm_domains),
+	.pm_domain_names = mt6789_pm_domains,
+};
+
 static const struct of_device_id dt_match[] = {
 	/* Set first to probe before the generic compatibles */
+	{ .compatible = "mediatek,mali", .data = &mt6789_data, },
 	{ .compatible = "amlogic,meson-gxm-mali",
 	  .data = &amlogic_data, },
 	{ .compatible = "amlogic,meson-g12a-mali",
