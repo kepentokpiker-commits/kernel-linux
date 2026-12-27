@@ -131,4 +131,6 @@ struct ufs_mtk_host {
 	u16 ref_clk_gating_wait_us;
 };
 
+#define REG_UFS_XOUFS_CTRL 0x140
+
 #endif /* !_UFS_MEDIATEK_H */
