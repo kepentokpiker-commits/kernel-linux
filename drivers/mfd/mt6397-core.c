@@ -13,6 +13,7 @@
 #include <linux/mfd/core.h>
 #include <linux/mfd/mt6323/core.h>
 #include <linux/mfd/mt6358/core.h>
+#include <linux/mfd/mt6366/core.h>
 #include <linux/mfd/mt6397/core.h>
 #include <linux/mfd/mt6323/registers.h>
 #include <linux/mfd/mt6358/registers.h>
@@ -149,6 +150,40 @@ static const struct chip_data mt6358_core = {
 	.irq_init = mt6358_irq_init,
 };
 
+static const struct resource mt6366_keys_resources[] = {
+	DEFINE_RES_IRQ(MT6366_IRQ_PWRKEY),
+	DEFINE_RES_IRQ(MT6366_IRQ_HOMEKEY),
+	DEFINE_RES_IRQ(MT6366_IRQ_PWRKEY_R),
+	DEFINE_RES_IRQ(MT6366_IRQ_HOMEKEY_R),
+};
+
+static const struct mfd_cell mt6366_devs[] = {
+	{
+		.name = "mt6358-regulator",
+		.of_compatible = "mediatek,mt6358-regulator",
+	},
+	{
+		.name = "mt6358-rtc",
+		.of_compatible = "mediatek,mt6358-rtc",
+		.num_resources = ARRAY_SIZE(mt6358_rtc_resources),
+		.resources = mt6358_rtc_resources,
+	},
+	{
+		.name = "mtk-pmic-keys",
+		.of_compatible = "mediatek,mt6366-keys",
+		.num_resources = ARRAY_SIZE(mt6366_keys_resources),
+		.resources = mt6366_keys_resources,
+	},
+};
+
+static const struct chip_data mt6366_core = {
+	.cid_addr = MT6358_SWCID,
+	.cid_shift = 8,
+	.cells = mt6366_devs,
+	.cell_size = ARRAY_SIZE(mt6366_devs),
+	.irq_init = mt6358_irq_init,
+};
+
 static const struct chip_data mt6397_core = {
 	.cid_addr = MT6397_CID,
 	.cid_shift = 0,
@@ -220,7 +255,7 @@ static const struct of_device_id mt6397_of_match[] = {
 		.data = &mt6358_core,
 	}, {
 		.compatible = "mediatek,mt6366",
-		.data = &mt6358_core,
+		.data = &mt6366_core,
 	}, {
 		.compatible = "mediatek,mt6397",
 		.data = &mt6397_core,
