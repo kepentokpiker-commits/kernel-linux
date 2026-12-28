@@ -194,6 +194,7 @@ static int ufs_mtk_hce_enable_notify(struct ufs_hba *hba,
 
 		ufshcd_writel(hba, ufshcd_readl(hba, REG_UFS_XOUFS_CTRL) | 0x80,
 			      REG_UFS_XOUFS_CTRL);
+		dev_info(hba->dev, "XOUFS=0x%x HCE=0x%x\n", ufshcd_readl(hba, REG_UFS_XOUFS_CTRL), ufshcd_readl(hba, REG_CONTROLLER_ENABLE));
 	}
 
 	return 0;
