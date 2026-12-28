@@ -6,6 +6,7 @@
  *	Peter Wang <peter.wang@mediatek.com>
  */
 
+#include <linux/clk-provider.h>
 #include <linux/arm-smccc.h>
 #include <linux/bitfield.h>
 #include <linux/of.h>
@@ -196,6 +197,12 @@ static int ufs_mtk_hce_enable_notify(struct ufs_hba *hba,
 			      REG_UFS_XOUFS_CTRL);
 		dev_info(hba->dev, "XOUFS=0x%x HCE=0x%x\n", ufshcd_readl(hba, REG_UFS_XOUFS_CTRL), ufshcd_readl(hba, REG_CONTROLLER_ENABLE));
 		dev_info(hba->dev, "CAP=0x%x VER=0x%x\n", ufshcd_readl(hba, REG_CONTROLLER_CAPABILITIES), ufshcd_readl(hba, REG_UFS_VERSION));
+		{
+			struct ufs_clk_info *c;
+
+			list_for_each_entry(c, &hba->clk_list_head, list)
+				dev_info(hba->dev, "CLK %s on=%d rate=%lu\n", c->name, __clk_is_enabled(c->clk), clk_get_rate(c->clk));
+		}
 	}
 
 	return 0;
