@@ -172,6 +172,7 @@ static int ufs_mtk_hce_enable_notify(struct ufs_hba *hba,
 	unsigned long flags;
 
 	if (status == PRE_CHANGE) {
+		dev_info(hba->dev, "PRARESET CAP=0x%x\n", ufshcd_readl(hba, REG_CONTROLLER_CAPABILITIES));
 		if (host->unipro_lpm) {
 			hba->vps->hba_enable_delay_us = 0;
 		} else {
@@ -650,6 +651,7 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 
 	host->hba = hba;
 	ufshcd_set_variant(hba, host);
+	dev_info(hba->dev, "AWAL CAP=0x%x\n", ufshcd_readl(hba, REG_CONTROLLER_CAPABILITIES));
 
 	id = of_match_device(ufs_mtk_of_match, dev);
 	if (!id) {
