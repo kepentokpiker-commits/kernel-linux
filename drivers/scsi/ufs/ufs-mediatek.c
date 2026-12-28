@@ -932,6 +932,9 @@ static int ufs_mtk_link_set_lpm(struct ufs_hba *hba)
 {
 	int err;
 
+	ufshcd_writel(hba, ufshcd_readl(hba, REG_UFS_XOUFS_CTRL) & ~0x100,
+		      REG_UFS_XOUFS_CTRL);
+
 	err = ufs_mtk_unipro_set_pm(hba, true);
 	if (err) {
 		/* Resume UniPro state for following error recovery */
@@ -981,6 +984,8 @@ static int ufs_mtk_suspend(struct ufs_hba *hba, enum ufs_pm_op pm_op)
 	if (ufshcd_is_link_off(hba))
 		ufs_mtk_device_reset_ctrl(0, res);
 
+	ufs_mtk_smc(BIT(5), 0, res); /* SRAM off */
+
 	return 0;
 fail:
 	/*
@@ -995,6 +1000,9 @@ fail:
 static int ufs_mtk_resume(struct ufs_hba *hba, enum ufs_pm_op pm_op)
 {
 	int err;
+	struct arm_smccc_res res;
+
+	ufs_mtk_smc(BIT(5), 1, res); /* SRAM on */
 
 	err = ufs_mtk_mphy_power_on(hba, true);
 	if (err)
