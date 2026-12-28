@@ -17,6 +17,7 @@
 #define CREATE_TRACE_POINTS
 #include "internal.h"
 #include "mtk-dvfsrc-regulator-trace.h"
+EXPORT_TRACEPOINT_SYMBOL_GPL(mtk_pm_qos_update_request);
 #endif
 
 #define DVFSRC_ID_VCORE		0
