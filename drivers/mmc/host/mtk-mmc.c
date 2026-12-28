@@ -3302,7 +3302,7 @@ static int __maybe_unused msdc_runtime_suspend(struct device *dev)
 		PM_QOS_DEFAULT_VALUE);
 
 	;
-	set_mmc_perf_mode(mmc, false);
+	;
 
 	if (!(mmc->caps2 & MMC_CAP2_NO_SD))
 		if (host->pins_pull_down)
