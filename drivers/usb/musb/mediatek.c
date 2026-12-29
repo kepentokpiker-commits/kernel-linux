@@ -55,19 +55,19 @@ static int mtk_musb_clks_get(struct mtk_glue *glue)
 {
 	struct device *dev = glue->dev;
 
-	glue->main = devm_clk_get(dev, "main");
+	glue->main = devm_clk_get(dev, "sys_clk");
 	if (IS_ERR(glue->main)) {
 		dev_err(dev, "fail to get main clock\n");
 		return PTR_ERR(glue->main);
 	}
 
-	glue->mcu = devm_clk_get(dev, "mcu");
+	glue->mcu = devm_clk_get(dev, "ref_clk");
 	if (IS_ERR(glue->mcu)) {
 		dev_err(dev, "fail to get mcu clock\n");
 		return PTR_ERR(glue->mcu);
 	}
 
-	glue->univpll = devm_clk_get(dev, "univpll");
+	glue->univpll = devm_clk_get(dev, "src_clk");
 	if (IS_ERR(glue->univpll)) {
 		dev_err(dev, "fail to get univpll clock\n");
 		return PTR_ERR(glue->univpll);
@@ -477,7 +477,7 @@ static int mtk_musb_probe(struct platform_device *pdev)
 
 	pdata->config = &mtk_musb_hdrc_config;
 	pdata->platform_ops = &mtk_musb_ops;
-	pdata->mode = usb_get_dr_mode(dev);
+	pdata->mode = USB_DR_MODE_PERIPHERAL;
 
 	if (IS_ENABLED(CONFIG_USB_MUSB_HOST))
 		pdata->mode = USB_DR_MODE_HOST;
@@ -571,6 +571,7 @@ static int mtk_musb_remove(struct platform_device *pdev)
 #ifdef CONFIG_OF
 static const struct of_device_id mtk_musb_match[] = {
 	{.compatible = "mediatek,mtk-musb",},
+	{.compatible = "mediatek,mt6789-usb20",},
 	{},
 };
 MODULE_DEVICE_TABLE(of, mtk_musb_match);
