@@ -80,7 +80,14 @@ static void simplefb_destroy(struct fb_info *info)
 		iounmap(info->screen_base);
 }
 
+static int simplefb_mmap(struct fb_info *info, struct vm_area_struct *vma)
+{
+	vma->vm_page_prot = pgprot_writecombine(vm_get_page_prot(vma->vm_flags));
+	return vm_iomap_memory(vma, info->fix.smem_start, info->fix.smem_len);
+}
+
 static const struct fb_ops simplefb_ops = {
+	.fb_mmap	= simplefb_mmap,
 	.owner		= THIS_MODULE,
 	.fb_destroy	= simplefb_destroy,
 	.fb_setcolreg	= simplefb_setcolreg,
