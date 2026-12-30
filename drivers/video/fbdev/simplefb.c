@@ -16,6 +16,8 @@
 #include <linux/fb.h>
 #include <linux/io.h>
 #include <linux/module.h>
+#include <linux/mm.h>
+#include <linux/vmalloc.h>
 #include <linux/platform_data/simplefb.h>
 #include <linux/platform_device.h>
 #include <linux/clk.h>
@@ -399,6 +401,26 @@ static void simplefb_regulators_enable(struct simplefb_par *par,
 static void simplefb_regulators_destroy(struct simplefb_par *par) { }
 #endif
 
+static void __iomem *simplefb_map(phys_addr_t start, size_t size)
+{
+	unsigned long i, n = PAGE_ALIGN(size) >> PAGE_SHIFT;
+	struct page **pages;
+	void *va;
+
+	if (!pfn_valid(PHYS_PFN(start)))
+		return ioremap_wc(start, size);
+
+	pages = kvmalloc_array(n, sizeof(*pages), GFP_KERNEL);
+	if (!pages)
+		return NULL;
+	for (i = 0; i < n; i++)
+		pages[i] = pfn_to_page(PHYS_PFN(start) + i);
+	va = vmap(pages, n, VM_MAP, pgprot_writecombine(PAGE_KERNEL));
+	kvfree(pages);
+
+	return (void __iomem __force *)va;
+}
+
 static int simplefb_probe(struct platform_device *pdev)
 {
 	int ret;
@@ -458,7 +480,7 @@ static int simplefb_probe(struct platform_device *pdev)
 
 	info->fbops = &simplefb_ops;
 	info->flags = FBINFO_DEFAULT | FBINFO_MISC_FIRMWARE;
-	info->screen_base = ioremap_wc(info->fix.smem_start,
+	info->screen_base = simplefb_map(info->fix.smem_start,
 				       info->fix.smem_len);
 	if (!info->screen_base) {
 		ret = -ENOMEM;
