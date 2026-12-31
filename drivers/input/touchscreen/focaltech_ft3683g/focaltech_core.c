@@ -1602,8 +1602,8 @@ static int fts_power_source_ctrl(struct fts_ts_data *ts_data, int enable)
 {
     int ret = 0;
 
-    if (IS_ERR_OR_NULL(ts_data->vdd)) {
-        FTS_ERROR("vdd is invalid");
+    if (IS_ERR_OR_NULL(ts_data->vdd) && !gpio_is_valid(ts_data->pdata->avdd_gpio)) {
+        FTS_ERROR("no vdd regulator and no avdd gpio");
         return -EINVAL;
     }
 
@@ -1628,6 +1628,11 @@ static int fts_power_source_ctrl(struct fts_ts_data *ts_data, int enable)
                 ret = gpio_direction_output(ts_data->pdata->iovdd_gpio, 1);
                 if (ret)
                     FTS_ERROR("[GPIO]set_direction for iovdd gpio failed");
+            }
+            if (gpio_is_valid(ts_data->pdata->avdd_gpio)) {
+                ret = gpio_direction_output(ts_data->pdata->avdd_gpio, 1);
+                if (ret)
+                    FTS_ERROR("[GPIO]set_direction for avdd gpio failed");
             }
             if (gpio_is_valid(ts_data->pdata->dvdd_gpio)) {
                 ret = gpio_direction_output(ts_data->pdata->dvdd_gpio, 1);
@@ -1658,6 +1663,11 @@ static int fts_power_source_ctrl(struct fts_ts_data *ts_data, int enable)
                 ret = gpio_direction_output(ts_data->pdata->iovdd_gpio, 0);
                 if (ret)
                     FTS_ERROR("[GPIO]set_direction for iovdd gpio failed");
+            }
+            if (gpio_is_valid(ts_data->pdata->avdd_gpio)) {
+                ret = gpio_direction_output(ts_data->pdata->avdd_gpio, 0);
+                if (ret)
+                    FTS_ERROR("[GPIO]set_direction for avdd gpio failed");
             }
             if (gpio_is_valid(ts_data->pdata->dvdd_gpio)) {
                 ret = gpio_direction_output(ts_data->pdata->dvdd_gpio, 0);
@@ -1738,6 +1748,16 @@ static int fts_power_source_init(struct fts_ts_data *ts_data)
         }
     }
 
+    if (gpio_is_valid(ts_data->pdata->avdd_gpio)) {
+        ret = gpio_request(ts_data->pdata->avdd_gpio, "fts_avdd_gpio");
+        if (ret) {
+            FTS_ERROR("[GPIO]avdd gpio request failed");
+            if (gpio_is_valid(ts_data->pdata->dvdd_gpio))
+                gpio_free(ts_data->pdata->dvdd_gpio);
+            goto err_dvdd_gpio_dir;
+        }
+    }
+    
     ret = fts_power_source_ctrl(ts_data, ENABLE);
     if (ret) {
         FTS_ERROR("fail to enable power(regulator)");
@@ -1775,6 +1795,9 @@ static int fts_power_source_exit(struct fts_ts_data *ts_data)
     if (gpio_is_valid(ts_data->pdata->dvdd_gpio))
         gpio_free(ts_data->pdata->dvdd_gpio);
 
+    if (gpio_is_valid(ts_data->pdata->avdd_gpio))
+        gpio_free(ts_data->pdata->avdd_gpio);
+    
     return 0;
 }
 #endif /* FTS_POWER_SOURCE_CUST_EN */
@@ -2057,6 +2080,10 @@ static int fts_parse_dt(struct device *dev, struct fts_ts_platform_data *pdata)
     if (pdata->dvdd_gpio < 0)
         FTS_DEBUG("No focaltech,dvdd-gpio in dt");
 
+    pdata->avdd_gpio = of_get_named_gpio(np, "focaltech,avdd-gpio", 0);
+    if (!gpio_is_valid(pdata->avdd_gpio))
+        FTS_DEBUG("No focaltech,avdd-gpio in dt");
+    
     ret = of_property_read_u32(np, "focaltech,max-touch-number", &temp_val);
     if (ret < 0) {
         FTS_ERROR("Unable to get max-touch-number, please check dts");
