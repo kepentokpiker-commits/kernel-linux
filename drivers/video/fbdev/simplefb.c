@@ -88,6 +88,9 @@ static int simplefb_mmap(struct fb_info *info, struct vm_area_struct *vma)
 
 static int simplefb_blank(int blank, struct fb_info *info)
 {
+	if (blank != FB_BLANK_UNBLANK)
+		memset_io(info->screen_base, 0,
+			  info->fix.line_length * info->var.yres);
 	return 0;
 }
 
