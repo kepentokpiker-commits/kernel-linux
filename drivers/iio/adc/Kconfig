@@ -1230,4 +1230,39 @@ config XILINX_XADC
 	  The driver can also be build as a module. If so, the module will be called
 	  xilinx-xadc.
 
+config MEDIATEK_MT635X_AUXADC
+	tristate "MediaTek MT635X PMIC AUXADC Support"
+	depends on MFD_MT6397
+	help
+	  Say yes here to enable support for MediaTek MT635X PMIC AUXADC.
+	  The driver supports multiple channels read.
+
+	  This driver can also be built as a module. If so, the module will be
+	  called mt635x-auxadc.
+
+
+config MEDIATEK_MT6375_ADC
+	tristate "MT6375 ADC driver"
+	depends on MFD_MT6375
+	select IIO_BUFFER
+	select IIO_TRIGGERED_BUFFER
+	help
+	  Say yes here to have support for the MT6375 ADC.
+	  The driver does support several channels, VBUS, VBAT, IBUS, etc...
+
+	  The driver can also be build as a module.
+	  If so, the module will be called mt6375-adc.
+
+
+config MEDIATEK_MT6375_AUXADC
+	tristate "MT6375 AUXADC driver"
+	depends on MFD_MT6375
+	help
+	  Say yes here to have support for the MT6375 AUXADC.
+	  The driver does support several channels TBAT, VBAT, etc...
+
+	  The driver can also be build as a module.
+	  If so, the module will be called mt6375-auxadc.
+
+
 endmenu

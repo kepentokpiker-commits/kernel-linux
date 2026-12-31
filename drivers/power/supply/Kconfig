@@ -776,4 +776,29 @@ config RN5T618_POWER
 	  This driver can also be built as a module. If so, the module will be
 	  called rn5t618_power.
 
+config BATTERY_MT6358
+	tristate "MT6358 fuel gauge support"
+	depends on MFD_MT6397
+	default m
+	help
+	  Say Y to enable support for MT6358 battery driver.
+	  it measure battery current and temperature to provide
+	  battery information , It issues interrupt when trigger
+	  threshold is met.
+
+
+config MTK_CHARGER
+	tristate "MediaTek Charging Driver"
+	help
+	  Say yes here to enable MediaTek charging driver.
+	  This driver contains charging control flow and
+	  maintains charging status.
+	  Say no if not using MediaTek charging driver.
+
+
+config BAT_ID_ADC
+	tristate "BAT_ID_ADC"
+	help
+	  BAT_ID_ADC
+
 endif # POWER_SUPPLY
