@@ -86,10 +86,16 @@ static int simplefb_mmap(struct fb_info *info, struct vm_area_struct *vma)
 	return vm_iomap_memory(vma, info->fix.smem_start, info->fix.smem_len);
 }
 
+static int simplefb_blank(int blank, struct fb_info *info)
+{
+	return 0;
+}
+
 static const struct fb_ops simplefb_ops = {
 	.fb_mmap	= simplefb_mmap,
 	.owner		= THIS_MODULE,
 	.fb_destroy	= simplefb_destroy,
+	.fb_blank	= simplefb_blank,
 	.fb_setcolreg	= simplefb_setcolreg,
 	.fb_fillrect	= cfb_fillrect,
 	.fb_copyarea	= cfb_copyarea,

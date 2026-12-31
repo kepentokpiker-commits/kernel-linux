@@ -86,6 +86,7 @@ struct mtk_spi_compatible {
 	bool need_pad_sel;
 	/* Must explicitly send dummy Tx bytes to do Rx only transfer */
 	bool must_tx;
+	bool must_rx;
 	/* some IC design adjust cfg register to enhance time accuracy */
 	bool enhance_timing;
 	/* some IC support DMA addr extension */
@@ -114,6 +115,14 @@ static const struct mtk_spi_compatible mt2712_compat = {
 
 static const struct mtk_spi_compatible mt6765_compat = {
 	.need_pad_sel = true,
+	.must_tx = true,
+	.enhance_timing = true,
+	.dma_ext = true,
+};
+
+static const struct mtk_spi_compatible mt6789_compat = {
+	.need_pad_sel = true,
+	.must_rx = true,
 	.must_tx = true,
 	.enhance_timing = true,
 	.dma_ext = true,
@@ -155,6 +164,9 @@ static const struct of_device_id mtk_spi_of_match[] = {
 	},
 	{ .compatible = "mediatek,mt6765-spi",
 		.data = (void *)&mt6765_compat,
+	},
+	{ .compatible = "mediatek,mt6789-spi",
+		.data = (void *)&mt6789_compat,
 	},
 	{ .compatible = "mediatek,mt7622-spi",
 		.data = (void *)&mt7622_compat,
@@ -663,6 +675,8 @@ static int mtk_spi_probe(struct platform_device *pdev)
 
 	if (mdata->dev_comp->must_tx)
 		master->flags = SPI_MASTER_MUST_TX;
+	if (mdata->dev_comp->must_rx)
+		master->flags |= SPI_MASTER_MUST_RX;
 
 	if (mdata->dev_comp->need_pad_sel) {
 		mdata->pad_num = of_property_count_u32_elems(
