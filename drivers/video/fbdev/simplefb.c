@@ -20,6 +20,8 @@
 #include <linux/vmalloc.h>
 #include <linux/platform_data/simplefb.h>
 #include <linux/platform_device.h>
+#include <linux/leds.h>
+#include <linux/of_address.h>
 #include <linux/clk.h>
 #include <linux/of.h>
 #include <linux/of_clk.h>
@@ -437,6 +439,44 @@ static void __iomem *simplefb_map(phys_addr_t start, size_t size)
 	return (void __iomem __force *)va;
 }
 
+static void __iomem *simplefb_dsi;
+
+/* kirim DCS 0x51 lewat VM_CMD DSI (mt6789) */
+static void simplefb_bl_set(struct led_classdev *cdev, enum led_brightness b)
+{
+	u32 n = b * 3197 / 255;
+	u32 start;
+
+	writel(0x51 | ((n >> 8) << 8) | ((n & 0xff) << 16), simplefb_dsi + 0x208);
+	writel((3 << 16) | (0x39 << 8) | BIT(5) | BIT(1) | BIT(0),
+	       simplefb_dsi + 0x200);
+	start = readl(simplefb_dsi);
+	writel(start & ~BIT(16), simplefb_dsi);
+	writel(start | BIT(16), simplefb_dsi);
+}
+
+static struct led_classdev simplefb_led = {
+	.name = "lcd-backlight",
+	.brightness = 255,
+	.max_brightness = 255,
+	.brightness_set = simplefb_bl_set,
+};
+
+static void simplefb_backlight_init(struct device *dev)
+{
+	struct device_node *np;
+
+	np = of_find_compatible_node(NULL, NULL, "mediatek,mt6789-dsi");
+	if (!np)
+		return;
+	simplefb_dsi = of_iomap(np, 0);
+	of_node_put(np);
+	if (!simplefb_dsi)
+		return;
+	if (devm_led_classdev_register(dev, &simplefb_led))
+		dev_warn(dev, "lcd-backlight gagal didaftarkan\n");
+}
+
 static int simplefb_probe(struct platform_device *pdev)
 {
 	int ret;
@@ -530,6 +570,7 @@ static int simplefb_probe(struct platform_device *pdev)
 	}
 
 	dev_info(&pdev->dev, "fb%d: simplefb registered!\n", info->node);
+	simplefb_backlight_init(&pdev->dev);
 
 	return 0;
 
