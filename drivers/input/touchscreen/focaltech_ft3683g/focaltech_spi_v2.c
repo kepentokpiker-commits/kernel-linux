@@ -546,12 +546,13 @@ static void fts_ts_shutdown(struct spi_device *spi)
 #if IS_ENABLED(CONFIG_PM) && FTS_PATCH_COMERR_PM
 static int fts_pm_suspend(struct device *dev)
 {
+    struct fts_ts_data *ts_data;
     if (!dev) {
         FTS_ERROR("Invalid NULL device!");
         return -EINVAL;
     }
 
-    struct fts_ts_data *ts_data = dev_get_drvdata(dev);
+    ts_data = dev_get_drvdata(dev);
 
     if (!ts_data) {
         FTS_ERROR("Invalid NULL ts_data");
@@ -566,12 +567,13 @@ static int fts_pm_suspend(struct device *dev)
 
 static int fts_pm_resume(struct device *dev)
 {
+    struct fts_ts_data *ts_data;
     if (!dev) {
         FTS_ERROR("Invalid NULL device!");
         return -EINVAL;
     }
 
-    struct fts_ts_data *ts_data = dev_get_drvdata(dev);
+    ts_data = dev_get_drvdata(dev);
 
     if (!ts_data) {
         FTS_ERROR("Invalid NULL ts_data");
