@@ -217,6 +217,7 @@ struct mtk_i2c_compatible {
 	unsigned char apdma_sync: 1;
 	unsigned char max_dma_support;
 	unsigned char slave_addr_ver;
+	unsigned char fifo_size;
 };
 
 struct mtk_i2c_ac_timing {
@@ -420,6 +421,7 @@ static const struct mtk_i2c_compatible mt6983_compat = {
 	.apdma_sync = 1,
 	.max_dma_support = 36,
 	.slave_addr_ver = 1,
+	.fifo_size = 16,
 };
 
 static const struct of_device_id mtk_i2c_of_match[] = {
@@ -858,6 +860,83 @@ static int mtk_i2c_set_speed(struct mtk_i2c *i2c, unsigned int parent_clk)
 	return 0;
 }
 
+static int mtk_i2c_fifo_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs)
+{
+	const u16 *regs = i2c->dev_comp->regs;
+	struct i2c_msg *rd = NULL;
+	u16 old_ctrl, ctrl, start_reg, restart_flag = 0;
+	unsigned long left;
+	int i;
+
+	if (i2c->op == I2C_MASTER_WRRD)
+		rd = msgs + 1;
+	else if (i2c->op == I2C_MASTER_RD)
+		rd = msgs;
+
+	i2c->irq_stat = 0;
+	if (i2c->auto_restart)
+		restart_flag = I2C_RS_TRANSFER;
+	reinit_completion(&i2c->msg_complete);
+
+	old_ctrl = mtk_i2c_readw(i2c, OFFSET_CONTROL);
+	ctrl = old_ctrl & ~(I2C_CONTROL_DIR_CHANGE | I2C_CONTROL_RS |
+			    I2C_CONTROL_DMA_EN | I2C_CONTROL_DMAACK_EN |
+			    I2C_CONTROL_ASYNC_MODE);
+	if (i2c->speed_hz > I2C_MAX_FAST_MODE_PLUS_FREQ)
+		ctrl |= I2C_CONTROL_RS;
+	if (i2c->op == I2C_MASTER_WRRD)
+		ctrl |= I2C_CONTROL_DIR_CHANGE | I2C_CONTROL_RS;
+	mtk_i2c_writew(i2c, ctrl, OFFSET_CONTROL);
+
+	if (i2c->dev_comp->slave_addr_ver)
+		mtk_i2c_writew(i2c, i2c_8bit_addr_from_msg(msgs), OFFSET_SLAVE_ADDR1);
+	else
+		mtk_i2c_writew(i2c, i2c_8bit_addr_from_msg(msgs), OFFSET_SLAVE_ADDR);
+
+	mtk_i2c_writew(i2c, restart_flag | I2C_HS_NACKERR | I2C_ACKERR |
+		       I2C_ARB_LOST | I2C_TRANSAC_COMP, OFFSET_INTR_STAT);
+	mtk_i2c_writew(i2c, I2C_FIFO_ADDR_CLR, OFFSET_FIFO_ADDR_CLR);
+	mtk_i2c_writew(i2c, restart_flag | I2C_HS_NACKERR | I2C_ACKERR |
+		       I2C_ARB_LOST | I2C_TRANSAC_COMP, OFFSET_INTR_MASK);
+
+	if (i2c->op == I2C_MASTER_WRRD) {
+		mtk_i2c_writew(i2c, msgs->len, OFFSET_TRANSFER_LEN);
+		mtk_i2c_writew(i2c, rd->len, OFFSET_TRANSFER_LEN_AUX);
+		mtk_i2c_writew(i2c, I2C_WRRD_TRANAC_VALUE, OFFSET_TRANSAC_LEN);
+	} else {
+		mtk_i2c_writew(i2c, msgs->len, OFFSET_TRANSFER_LEN);
+		mtk_i2c_writew(i2c, 1, OFFSET_TRANSAC_LEN);
+	}
+
+	if (i2c->op != I2C_MASTER_RD)
+		for (i = 0; i < msgs->len; i++)
+			writeb(msgs->buf[i], i2c->base + regs[OFFSET_DATA_PORT]);
+
+	start_reg = I2C_TRANSAC_START;
+	if (i2c->auto_restart)
+		start_reg |= I2C_RS_MUL_TRIG;
+	mtk_i2c_writew(i2c, start_reg, OFFSET_START);
+
+	left = wait_for_completion_timeout(&i2c->msg_complete, i2c->adap.timeout);
+
+	mtk_i2c_writew(i2c, ~(restart_flag | I2C_HS_NACKERR | I2C_ACKERR |
+		       I2C_ARB_LOST | I2C_TRANSAC_COMP), OFFSET_INTR_MASK);
+
+	if (!left || (i2c->irq_stat & (I2C_HS_NACKERR | I2C_ACKERR))) {
+		dev_err(i2c->dev, "fifo addr %x gagal: %s, irq_stat 0x%x\n",
+			msgs->addr, left ? "NACK" : "timeout", i2c->irq_stat);
+		mtk_i2c_init_hw(i2c);
+		return left ? -ENXIO : -ETIMEDOUT;
+	}
+
+	if (rd)
+		for (i = 0; i < rd->len; i++)
+			rd->buf[i] = readb(i2c->base + regs[OFFSET_DATA_PORT]);
+
+	mtk_i2c_writew(i2c, old_ctrl, OFFSET_CONTROL);
+	return 0;
+}
+
 static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 			       int num, int left_num)
 {
@@ -872,6 +951,12 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 	dma_addr_t rpaddr = 0;
 	dma_addr_t wpaddr = 0;
 	int ret;
+
+	if (i2c->dev_comp->fifo_size && !left_num &&
+	    (i2c->op == I2C_MASTER_WRRD || num == 1) &&
+	    msgs->len <= i2c->dev_comp->fifo_size &&
+	    (i2c->op != I2C_MASTER_WRRD || (msgs + 1)->len <= i2c->dev_comp->fifo_size))
+		return mtk_i2c_fifo_transfer(i2c, msgs);
 
 	i2c->irq_stat = 0;
 
