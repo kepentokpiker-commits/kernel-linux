@@ -856,6 +856,8 @@ static int mtk_i2c_set_speed(struct mtk_i2c *i2c, unsigned int parent_clk)
 	}
 
 	i2c->ac_timing.inter_clk_div = clk_div - 1;
+	if (i2c->dev_comp->slave_addr_ver)
+		i2c->ac_timing.inter_clk_div |= (clk_div - 1) << 8;
 
 	return 0;
 }
