@@ -801,4 +801,10 @@ config BAT_ID_ADC
 	help
 	  BAT_ID_ADC
 
+config CHARGER_MT6375
+	tristate "MT6375 charger driver"
+	depends on MFD_MT6375
+	help
+	  MT6375 switching charger and OTG.
+
 endif # POWER_SUPPLY
