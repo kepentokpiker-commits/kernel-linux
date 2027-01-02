@@ -95,15 +95,7 @@ static char *sc8950_charger_supplied_to[] = {
 	"mtk-master-charger",
 };
 
-static const u32 sc8950_charger_usb_types =
-	BIT(POWER_SUPPLY_USB_TYPE_UNKNOWN) |
-	BIT(POWER_SUPPLY_USB_TYPE_SDP) |
-	BIT(POWER_SUPPLY_USB_TYPE_DCP) |
-	BIT(POWER_SUPPLY_USB_TYPE_CDP) |
-	BIT(POWER_SUPPLY_USB_TYPE_C) |
-	BIT(POWER_SUPPLY_USB_TYPE_PD) |
-	BIT(POWER_SUPPLY_USB_TYPE_PD_DRP) |
-	BIT(POWER_SUPPLY_USB_TYPE_APPLE_BRICK_ID);
+static const enum power_supply_usb_type sc8950_charger_usb_types[] = { POWER_SUPPLY_USB_TYPE_UNKNOWN, POWER_SUPPLY_USB_TYPE_SDP, POWER_SUPPLY_USB_TYPE_DCP, POWER_SUPPLY_USB_TYPE_CDP, POWER_SUPPLY_USB_TYPE_PD };
 
 static enum power_supply_property sc8950_charger_properties[] = {
 	POWER_SUPPLY_PROP_MANUFACTURER,
@@ -983,24 +975,6 @@ static int sc8950_en_hz(struct charger_device *chg_dev, bool en)
 	return sc8950_set_hiz(info, en);
 }
 
-static int sc8950_tc30_gpio_enable(struct charger_device *chg_dev, bool en)
-{
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
-	u8 val = 0;
-	int ret;
-
-	dev_info(info->dev, "%s en:%d\n", __func__, en);
-	ret = sc8950_read_byte(info, SC8950_REG_HIDDEN, &val);
-	if (ret < 0)
-		sc8950_key_toggle(info);
-	sc8950_update_bits(info, SC8950_REG_HIDDEN, en ? 1 : 0, 0x1, 5);
-	ret = sc8950_key_toggle(info);
-	if (!en) {
-		sc8950_set_dp(info, 0);
-		sc8950_set_dm(info, 0);
-	}
-	return ret;
-}
 
 static int sc8950_plug_in(struct charger_device *chg_dev)
 {
@@ -1025,7 +999,7 @@ static int sc8950_plug_out(struct charger_device *chg_dev)
 	int ret;
 
 	dev_info(info->dev, "%s\n", __func__);
-	sc8950_tc30_gpio_enable(chg_dev, false);
+	do { } while (0);
 	ret = sc8950_set_en_charge(info, 0);
 	if (ret < 0) {
 		dev_err(info->dev, "%s dis charge fail(%d)\n", __func__, -1);
@@ -1262,63 +1236,8 @@ static int sc8950_reset_ta(struct charger_device *chg_dev)
 	return 0;
 }
 
-static int sc8950_set_dp_function(struct charger_device *chg_dev,
-				  enum dpdm_ctrl_status status)
-{
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
 
-	if ((unsigned int)status >= ARRAY_SIZE(dpdm_ctrl_name))
-		return -EINVAL;
 
-	dev_info(info->dev, "sc8950 set dp %s\n", dpdm_ctrl_name[status]);
-	switch (status) {
-	case DPDM_HIZ:
-		return sc8950_set_dp(info, 0);
-	case DPDM_0V:
-		return sc8950_set_dp(info, 1);
-	case DPDM_0P6V:
-		return sc8950_set_dp(info, 2);
-	case DPDM_3P3V:
-		return sc8950_set_dp(info, 6);
-	default:
-		return 0;
-	}
-}
-
-static int sc8950_set_dm_function(struct charger_device *chg_dev,
-				  enum dpdm_ctrl_status status)
-{
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
-
-	if ((unsigned int)status >= ARRAY_SIZE(dpdm_ctrl_name))
-		return -EINVAL;
-
-	dev_info(info->dev, "sc8950 set dm %s\n", dpdm_ctrl_name[status]);
-	switch (status) {
-	case DPDM_HIZ:
-		return sc8950_set_dm(info, 0);
-	case DPDM_0V:
-		return sc8950_set_dm(info, 1);
-	case DPDM_0P6V:
-		return sc8950_set_dm(info, 2);
-	case DPDM_3P3V:
-		return sc8950_set_dm(info, 6);
-	default:
-		return 0;
-	}
-}
-
-static int sc8950_enable_dcp(struct charger_device *chg_dev, bool en)
-{
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
-	int ret;
-
-	dev_info(info->dev, "%s\n", __func__);
-	ret = sc8950_set_dp(info, en ? 2 : 0);
-	if (ret < 0)
-		return ret;
-	return sc8950_set_dm(info, en ? 2 : 0);
-}
 
 static struct charger_ops sc8950_chg_ops = {
 	.plug_in = sc8950_plug_in,
@@ -1599,6 +1518,7 @@ static int sc8950_charger_property_is_writeable(struct power_supply *psy,
 static const struct power_supply_desc sc8950_charger_desc = {
 	.type = POWER_SUPPLY_TYPE_USB,
 	.usb_types = sc8950_charger_usb_types,
+	.num_usb_types = ARRAY_SIZE(sc8950_charger_usb_types),
 	.properties = sc8950_charger_properties,
 	.num_properties = ARRAY_SIZE(sc8950_charger_properties),
 	.get_property = sc8950_charger_get_property,
