@@ -2292,30 +2292,44 @@ static int fb_notifier_callback(struct notifier_block *self, unsigned long event
     return 0;
 }
 
+static void fts_power_level_work_fn(struct work_struct *work)
+{
+    struct fts_ts_data *ts_data = fts_data;
+    struct power_supply *psy;
+    union power_supply_propval prop;
+    int ret;
+
+    psy = power_supply_get_by_name("battery");
+    if (!psy)
+        return;
+
+    ret = power_supply_get_property(psy, POWER_SUPPLY_PROP_CAPACITY, &prop);
+    power_supply_put(psy);
+    if (ret < 0) {
+        FTS_ERROR("Couldn't get POWER_SUPPLY_PROP_CAPACITY ret=%d\n", ret);
+        return;
+    }
+
+    if ((prop.intval >= 5) && (ts_data->low_battery_mode == ENABLE)) {
+        fts_write_reg(FTS_REG_POWER_LEVEL, 0);
+        ts_data->low_battery_mode = DISABLE;
+    }
+    if ((prop.intval < 5) && (ts_data->low_battery_mode == DISABLE)) {
+        fts_write_reg(FTS_REG_POWER_LEVEL, 1);
+        ts_data->low_battery_mode = ENABLE;
+    }
+}
+
+static DECLARE_WORK(fts_power_level_work, fts_power_level_work_fn);
+
 static int power_level_notifier_callback(struct notifier_block *nb, unsigned long event, void *data)
 {
-    int ret = 0;
-    struct fts_ts_data *ts_data = fts_data;
     struct power_supply *psy = data;
-    union power_supply_propval prop;
 
-    if (strcmp(psy->desc->name, "battery") == 0) {
-        ret = power_supply_get_property(psy, POWER_SUPPLY_PROP_CAPACITY, &prop);
-        if (ret < 0) {
-            FTS_ERROR("Couldn't get POWER_SUPPLY_PROP_PRESENT ret=%d\n", ret);
-            return ret;
-        } else {
-            if ((prop.intval >= 5) && (ts_data->low_battery_mode == ENABLE)) {
-                fts_write_reg(FTS_REG_POWER_LEVEL, 0);
-                ts_data->low_battery_mode = DISABLE;
-            }
-            if ((prop.intval < 5) && (ts_data->low_battery_mode == DISABLE)) {
-                fts_write_reg(FTS_REG_POWER_LEVEL, 1);
-                ts_data->low_battery_mode = ENABLE;
-            }
-	}
-    }
-    return 0;
+    if (strcmp(psy->desc->name, "battery") == 0)
+        schedule_work(&fts_power_level_work);
+
+    return NOTIFY_OK;
 }
 
 static int fts_notifier_callback_init(struct fts_ts_data *ts_data)
@@ -2346,6 +2360,7 @@ static int fts_notifier_callback_exit(struct fts_ts_data *ts_data)
         FTS_ERROR("[DRM]Error occurred while unregistering disp_notifier.");
 
     power_supply_unreg_notifier(&ts_data->power_level_notifier);
+    cancel_work_sync(&fts_power_level_work);
     FTS_FUNC_EXIT();
     return 0;
 }
