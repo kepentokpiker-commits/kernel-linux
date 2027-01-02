@@ -1349,32 +1349,31 @@ static struct tcpc_ops rt1711_tcpc_ops = {
 
 static int rt_parse_dt(struct rt1711_chip *chip, struct device *dev)
 {
-	struct device_node *np = NULL;
-	int ret = 0;
+	struct device_node *np = dev->of_node;
+	u32 num;
+	int ret;
 
 	pr_info("%s\n", __func__);
-
-	np = of_find_node_by_name(NULL, "rt1711_type_c_port0");
 	if (!np) {
-		pr_notice("%s find node rt1711_type_c_port0 fail\n", __func__);
+		pr_notice("%s no of_node\n", __func__);
 		return -ENODEV;
 	}
-	dev->of_node = np;
 
-#if IS_ENABLED(CONFIG_MTK_GPIO) || IS_ENABLED(CONFIG_MTK_GPIOLIB_STAND)
 	ret = of_get_named_gpio(np, "rt1711pd,intr_gpio", 0);
+	if (ret >= 0) {
+		chip->irq_gpio = ret;
+		return 0;
+	}
+	if (ret == -EPROBE_DEFER)
+		return ret;
+
+	ret = of_property_read_u32(np, "rt1711pd,intr_gpio_num", &num);
 	if (ret < 0) {
 		pr_err("%s no intr_gpio info\n", __func__);
 		return ret;
 	}
-	chip->irq_gpio = ret;
-#else
-	ret = of_property_read_u32(np,
-		"rt1711pd,intr_gpio_num", &chip->irq_gpio);
-	if (ret < 0)
-		pr_err("%s no intr_gpio info\n", __func__);
-#endif
-	return ret < 0 ? ret : 0;
+	chip->irq_gpio = num;
+	return 0;
 }
 
 /*
