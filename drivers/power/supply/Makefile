@@ -108,3 +108,4 @@ subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/power_throttling
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include
 obj-$(CONFIG_BAT_ID_ADC)	+= bat_id_adc.o
 obj-$(CONFIG_CHARGER_MT6375) += mt6375-charger.o
+obj-$(CONFIG_CHARGER_SC8950) += sc8950.o
