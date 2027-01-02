@@ -446,7 +446,7 @@ static int __sc8950_dump_registers(struct sc8950_chip *info)
 
 static int sc8950_is_charging_done(struct charger_device *chg_dev, bool *done)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 val = 0;
 	int ret;
 
@@ -633,7 +633,7 @@ static void sc8950_chg_enable_bc12(struct sc8950_chip *info, bool en)
 
 static int sc8950_enable_powerpath(struct charger_device *chg_dev, bool en)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 
 	dev_info(info->dev, "%s powerpath en:0x%x\n", __func__, en);
 	return sc8950_set_hiz(info, !en);
@@ -740,7 +740,7 @@ out_unlock:
 
 static int sc8950_get_mivr(struct charger_device *chg_dev, u32 *uV)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 force = 0, val = 0;
 	int ret = 0;
 
@@ -766,7 +766,7 @@ static int sc8950_get_mivr(struct charger_device *chg_dev, u32 *uV)
 
 static int sc8950_set_mivr(struct charger_device *chg_dev, u32 uV)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 reg_val;
 
 	if (uV > 15300000)
@@ -778,7 +778,7 @@ static int sc8950_set_mivr(struct charger_device *chg_dev, u32 uV)
 
 static int sc8950_get_mivr_state(struct charger_device *chg_dev, bool *in_loop)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 val = 0;
 	int ret;
 
@@ -794,7 +794,7 @@ static int sc8950_get_mivr_state(struct charger_device *chg_dev, bool *in_loop)
 
 static int sc8950_set_cv(struct charger_device *chg_dev, u32 uV)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 reg_val;
 
 	if (uV > 4848000)
@@ -806,7 +806,7 @@ static int sc8950_set_cv(struct charger_device *chg_dev, u32 uV)
 
 static int sc8950_get_cv(struct charger_device *chg_dev, u32 *uV)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 val = 0;
 	int ret;
 
@@ -822,7 +822,7 @@ static int sc8950_get_cv(struct charger_device *chg_dev, u32 *uV)
 
 static int sc8950_set_aicr(struct charger_device *chg_dev, u32 uA)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u32 clamped = uA;
 	u8 reg_val;
 
@@ -837,7 +837,7 @@ static int sc8950_set_aicr(struct charger_device *chg_dev, u32 uA)
 
 static int sc8950_get_aicr(struct charger_device *chg_dev, u32 *uA)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 val = 0;
 	int ret;
 
@@ -859,7 +859,7 @@ static int sc8950_get_min_aicr(struct charger_device *chg_dev, u32 *uA)
 
 static int sc8950_set_ichg(struct charger_device *chg_dev, u32 uA)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 reg_val;
 
 	if (uA > 5040000)
@@ -871,7 +871,7 @@ static int sc8950_set_ichg(struct charger_device *chg_dev, u32 uA)
 
 static int sc8950_get_ichg(struct charger_device *chg_dev, u32 *uA)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 val = 0;
 	int ret;
 
@@ -887,7 +887,7 @@ static int sc8950_get_ichg(struct charger_device *chg_dev, u32 *uA)
 
 static int sc8950_get_min_ichg(struct charger_device *chg_dev, u32 *uA)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 
 	*uA = 0;
 	dev_dbg(info->dev, "%s %d uA\n", __func__, *uA);
@@ -896,7 +896,7 @@ static int sc8950_get_min_ichg(struct charger_device *chg_dev, u32 *uA)
 
 static int sc8950_set_ieoc(struct charger_device *chg_dev, u32 uA)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 reg_val;
 
 	if (uA > 930000)
@@ -908,7 +908,7 @@ static int sc8950_set_ieoc(struct charger_device *chg_dev, u32 uA)
 
 static int sc8950_get_ieoc(struct charger_device *chg_dev, u32 *uA)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 val = 0;
 	int ret;
 
@@ -924,7 +924,7 @@ static int sc8950_get_ieoc(struct charger_device *chg_dev, u32 *uA)
 
 static int sc8950_is_charging_enabled(struct charger_device *chg_dev, bool *en)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 val = 0;
 	int ret;
 
@@ -940,7 +940,7 @@ static int sc8950_is_charging_enabled(struct charger_device *chg_dev, bool *en)
 
 static int sc8950_enable_charging(struct charger_device *chg_dev, bool en)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	int ret;
 
 	dev_info(info->dev, "%s en:%d\n", __func__, en);
@@ -952,7 +952,7 @@ static int sc8950_enable_charging(struct charger_device *chg_dev, bool en)
 
 static int sc8950_is_powerpath_enabled(struct charger_device *chg_dev, bool *en)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 val = 0;
 	int ret;
 
@@ -969,7 +969,7 @@ static int sc8950_is_powerpath_enabled(struct charger_device *chg_dev, bool *en)
 
 static int sc8950_en_hz(struct charger_device *chg_dev, bool en)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 
 	dev_info(info->dev, "%s powerpath en:0x%x\n", __func__, en);
 	return sc8950_set_hiz(info, en);
@@ -978,7 +978,7 @@ static int sc8950_en_hz(struct charger_device *chg_dev, bool en)
 
 static int sc8950_plug_in(struct charger_device *chg_dev)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	int ret;
 
 	dev_info(info->dev, "%s\n", __func__);
@@ -995,7 +995,7 @@ static int sc8950_plug_in(struct charger_device *chg_dev)
 
 static int sc8950_plug_out(struct charger_device *chg_dev)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	int ret;
 
 	dev_info(info->dev, "%s\n", __func__);
@@ -1014,14 +1014,14 @@ static int sc8950_plug_out(struct charger_device *chg_dev)
 
 static int sc8950_kick_wdt(struct charger_device *chg_dev)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 
 	return sc8950_set_wdt_rst(info, 1);
 }
 
 static int sc8950_event(struct charger_device *chg_dev, u32 event, u32 args)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 
 	dev_info(info->dev, "%s event = %d\n", __func__, event);
 	power_supply_changed(info->psy);
@@ -1030,7 +1030,7 @@ static int sc8950_event(struct charger_device *chg_dev, u32 event, u32 args)
 
 static int sc8950_is_safety_timer_enabled(struct charger_device *chg_dev, bool *en)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 val = 0;
 	int ret;
 
@@ -1047,21 +1047,21 @@ static int sc8950_is_safety_timer_enabled(struct charger_device *chg_dev, bool *
 
 static int sc8950_enable_safety_timer(struct charger_device *chg_dev, bool en)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 
 	return sc8950_set_en_timer(info, en);
 }
 
 static int sc8950_enable_te(struct charger_device *chg_dev, bool en)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 
 	return sc8950_set_en_term(info, en);
 }
 
 static int sc8950_enable_otg(struct charger_device *chg_dev, bool en)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	int ret;
 
 	info->boost_mode = en ? 1 : 0;
@@ -1102,7 +1102,7 @@ static int sc8950_enable_otg(struct charger_device *chg_dev, bool en)
 
 static int sc8950_set_boost_current_limit(struct charger_device *chg_dev, u32 uA)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u8 reg_val;
 
 	if (uA <= 500000)
@@ -1128,7 +1128,7 @@ static int sc8950_set_boost_current_limit(struct charger_device *chg_dev, u32 uA
 
 static int sc8950_enable_chg_type_det(struct charger_device *chg_dev, bool en)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 
 	if (!info)
 		return -EINVAL;
@@ -1146,14 +1146,14 @@ static int sc8950_set_pep20_efficiency_table(struct charger_device *chg_dev)
 
 static int sc8950_dump_registers(struct charger_device *chg_dev)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 
 	return __sc8950_dump_registers(info);
 }
 
 static int sc8950_set_pep20_current_pattern(struct charger_device *chg_dev, u32 uV)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	u32 code;
 	int i, idx = 1;
 	struct timespec64 diff;
@@ -1219,7 +1219,7 @@ static int sc8950_set_pep20_current_pattern(struct charger_device *chg_dev, u32 
 
 static int sc8950_reset_ta(struct charger_device *chg_dev)
 {
-	struct sc8950_chip *info = charger_dev_get_drvdata(chg_dev);
+	struct sc8950_chip *info = charger_get_data(chg_dev);
 	union power_supply_propval val = { .intval = 0 };
 
 	dev_info(info->dev, "%s \n", __func__);
