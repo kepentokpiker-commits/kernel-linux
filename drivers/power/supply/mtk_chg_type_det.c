@@ -285,7 +285,6 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 			handle_typec_pd_attach(mci, ATTACH_TYPE_NONE);
 		}
 		pr_info("typec_mode = %d\n", typec_mode);
-		usb_set_property(USB_PROP_TYPEC_MODE, typec_mode);
 		break;
 	case TCP_NOTIFY_EXT_DISCHARGE:
 		if (noti->en_state.en)
