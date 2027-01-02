@@ -13,6 +13,7 @@
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
 #include <linux/rtc.h>
+#include <linux/nvmem-provider.h>
 #include <linux/mfd/mt6397/rtc.h>
 #include <linux/mod_devicetable.h>
 
@@ -35,6 +36,70 @@ static int mtk_rtc_write_trigger(struct mt6397_rtc *rtc)
 			"failed to write WRTGR: %d\n", ret);
 
 	return ret;
+}
+
+static const struct reg_field mtk_rtc_spare_reg_fields[SPARE_RG_MAX] = {
+	[SPARE_AL_HOU] = REG_FIELD(RTC_AL_HOU, 8, 15),
+	[SPARE_AL_MTH] = REG_FIELD(RTC_AL_MTH, 8, 15),
+	[SPARE_SPAR0]  = REG_FIELD(RTC_SPAR0, 0, 7),
+};
+
+static int rtc_nvram_read(void *priv, unsigned int offset, void *val, size_t bytes)
+{
+	struct mt6397_rtc *rtc = dev_get_drvdata(priv);
+	unsigned int ival;
+	u8 *buf = val;
+	int ret = 0;
+
+	mutex_lock(&rtc->lock);
+	for (; bytes; bytes--) {
+		ret = regmap_field_read(rtc->spare[offset++], &ival);
+		if (ret)
+			break;
+		*buf++ = (u8)ival;
+	}
+	mutex_unlock(&rtc->lock);
+	return ret;
+}
+
+static int rtc_nvram_write(void *priv, unsigned int offset, void *val, size_t bytes)
+{
+	struct mt6397_rtc *rtc = dev_get_drvdata(priv);
+	u8 *buf = val;
+	int ret = 0;
+
+	for (; bytes; bytes--) {
+		ret = regmap_field_write(rtc->spare[offset++], *buf++);
+		if (ret)
+			break;
+	}
+	return ret;
+}
+
+static int mtk_rtc_set_spare(struct device *dev)
+{
+	struct mt6397_rtc *rtc = dev_get_drvdata(dev);
+	struct reg_field tmp;
+	int i;
+	struct nvmem_config nvmem_cfg = {
+		.name = "mtk_rtc_nvmem",
+		.word_size = SPARE_REG_WIDTH,
+		.stride = 1,
+		.size = SPARE_RG_MAX * SPARE_REG_WIDTH,
+		.reg_read = rtc_nvram_read,
+		.reg_write = rtc_nvram_write,
+		.read_only = true,
+		.priv = dev,
+	};
+
+	for (i = 0; i < SPARE_RG_MAX; i++) {
+		tmp = rtc->data->spare_reg_fields[i];
+		tmp.reg += rtc->addr_base;
+		rtc->spare[i] = devm_regmap_field_alloc(dev, rtc->regmap, tmp);
+		if (IS_ERR(rtc->spare[i]))
+			return PTR_ERR(rtc->spare[i]);
+	}
+	return rtc_nvmem_register(rtc->rtc_dev, &nvmem_cfg);
 }
 
 static irqreturn_t mtk_rtc_irq_handler_thread(int irq, void *data)
@@ -303,6 +368,9 @@ static int mtk_rtc_probe(struct platform_device *pdev)
 
 	rtc->rtc_dev->ops = &mtk_rtc_ops;
 
+	if (rtc->data->spare_reg_fields && mtk_rtc_set_spare(&pdev->dev))
+		dev_err(&pdev->dev, "spare nvmem gagal\n");
+
 	return rtc_register_device(rtc->rtc_dev);
 }
 
@@ -333,6 +401,7 @@ static SIMPLE_DEV_PM_OPS(mt6397_pm_ops, mt6397_rtc_suspend,
 
 static const struct mtk_rtc_data mt6358_rtc_data = {
 	.wrtgr = RTC_WRTGR_MT6358,
+	.spare_reg_fields = mtk_rtc_spare_reg_fields,
 };
 
 static const struct mtk_rtc_data mt6397_rtc_data = {
