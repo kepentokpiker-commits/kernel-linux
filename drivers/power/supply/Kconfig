@@ -801,6 +801,10 @@ config BAT_ID_ADC
 	help
 	  BAT_ID_ADC
 
+config MTK_CHARGER_TYPE_DETECT
+	tristate "MediaTek charger type detection"
+	depends on MTK_CHARGER
+
 config CHARGER_SC8950
 	tristate "SouthChip SC8950 charger"
 	depends on I2C
